@@ -1,3 +1,14 @@
+CHANGES IN VERSION 1.54.1
+-------------------------
+
+  o lfcShrink() gains 'useReplaced' (default FALSE). When TRUE,
+    type="apeglm" and type="normal" fit on the outlier-replaced
+    counts, so shrunken LFCs are consistent with the p-values.
+    Default output is unchanged, but now with a message when
+    DESeq() replaced counts (suppressed with quiet=TRUE).
+    Thanks to Jaret Arnold (@musharna) and @bennybuoy
+    (GitHub issue #136).
+
 CHANGES IN VERSION 1.54.0
 -------------------------
 
