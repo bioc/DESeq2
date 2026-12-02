@@ -8,6 +8,11 @@ CHANGES IN VERSION 1.54.1
     DESeq() replaced counts (suppressed with quiet=TRUE).
     Thanks to Jaret Arnold (@musharna) and @bennybuoy
     (GitHub issue #136).
+  o DESeq() gains 'warnOutliers': warns when many rows have large
+    Cook's distance, and notes when there are many samples but few
+    coefficients in the design (GitHub issue #139).
+  o lfcShrink() warns when significant rows had outliers replaced and
+    the shrunken LFC flips sign relative to the MLE.
 
 CHANGES IN VERSION 1.54.0
 -------------------------
