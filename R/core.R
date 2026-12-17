@@ -200,12 +200,13 @@
 #' to be fit.
 #' @param useT logical, passed to \code{\link{nbinomWaldTest}}, default is FALSE,
 #' where Wald statistics are assumed to follow a standard Normal
-#' @param warnOutliers numeric, if more than this number of rows have
-#' an outlier count (large Cook's distance), whether or not the outliers
-#' were replaced, \code{DESeq} will give a warning suggesting
-#' to look for problematic samples or to use a model more robust
-#' to outliers. Set to \code{Inf} to never give this warning
-#' (default is 20)
+#' @param warnOutliersFraction numeric, if more than this fraction of
+#' rows (among rows that are not all zero) have an outlier count
+#' (Cook's distance above the 99\% quantile of the F(p, m-p) distribution),
+#' whether or not the outliers were replaced, \code{DESeq} will give
+#' a warning suggesting to look for problematic samples or to use
+#' a model more robust to outliers. Must be between 0 and 1;
+#' set to 1 to never give this warning (default is 0.01)
 #' @param minmu lower bound on the estimated count for fitting gene-wise dispersion
 #' and for use with \code{nbinomWaldTest} and \code{nbinomLRT}.
 #' If \code{fitType="glmGamPoi"}, then 1e-6 will be used
@@ -283,7 +284,7 @@ DESeq <- function(object, test=c("Wald","LRT"),
                   betaPrior,
                   full=design(object), reduced, quiet=FALSE,
                   minReplicatesForReplace=7, modelMatrixType,
-                  useT=FALSE, warnOutliers=20,
+                  useT=FALSE, warnOutliersFraction=0.01,
                   minmu=if (fitType=="glmGamPoi") 1e-6 else 0.5,
                   parallel=FALSE, BPPARAM=bpparam()) {
   # check arguments
@@ -306,7 +307,8 @@ DESeq <- function(object, test=c("Wald","LRT"),
   # more check arguments
   stopifnot(is.logical(quiet))
   stopifnot(is.numeric(minReplicatesForReplace))
-  stopifnot(is.numeric(warnOutliers) & length(warnOutliers) == 1)
+  stopifnot(is.numeric(warnOutliersFraction) & length(warnOutliersFraction) == 1)
+  stopifnot(warnOutliersFraction >= 0 & warnOutliersFraction <= 1)
   stopifnot(is.logical(parallel))
   modelAsFormula <- !is.matrix(full) & is(design(object), "formula")
 
@@ -458,10 +460,13 @@ DESeq <- function(object, test=c("Wald","LRT"),
 
   # warn if there are many rows with outliers (replaced or not)
   nOutlierRows <- countOutlierRows(object)
-  if (nOutlierRows > warnOutliers) {
+  nNonZeroRows <- sum(!mcols(object)$allZero)
+  if (nNonZeroRows > 0 && nOutlierRows / nNonZeroRows > warnOutliersFraction) {
     warning(paste0("the software is identifying the data as having many outliers.
-  This dataset has ", nOutlierRows, " rows with large Cook's distance
-  (more than DESeq argument 'warnOutliers' = ", warnOutliers, ", see vignette for definition).
+  This dataset has ", nOutlierRows, " of ", nNonZeroRows, " non-zero rows (",
+  signif(100 * nOutlierRows / nNonZeroRows, 2), "%) with large Cook's distance
+  (more than DESeq argument 'warnOutliersFraction' = ", warnOutliersFraction,
+  ", see vignette for definition).
   You need to either identify issues with particular samples
   (see the 'note on many outliers' in the vignette), or switch
   to a different statistical model that is more robust to outliers."), call.=FALSE)

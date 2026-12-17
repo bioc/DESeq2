@@ -6,8 +6,8 @@ test_that("outlier filtering and replacement works as expected", {
   counts(dds)[1,] <- rep(0L, 12)
   counts(dds)[2,] <- c(100000L, rep(10L, 11))
   counts(dds)[3,] <- c(100000L, rep(0L, 11))
-  dds0 <- DESeq(dds, minReplicatesForReplace=Inf)
-  dds1 <- DESeq(dds, minReplicatesForReplace=6)
+  dds0 <- DESeq(dds, minReplicatesForReplace=Inf, warnOutliersFraction=1)
+  dds1 <- DESeq(dds, minReplicatesForReplace=6, warnOutliersFraction=1)
   pval0 <- results(dds0)[1:3,"pvalue"]
   pval <- results(dds1)[1:3,"pvalue"]
   LFC0 <- results(dds0)[1:3,"log2FoldChange"]
@@ -39,7 +39,8 @@ test_that("outlier filtering and replacement works as expected", {
       dds <- makeExampleDESeqDataSet(n=100, m=m, interceptMean=beta0, interceptSD=0,
                                      dispMeanRel=function(x) disp0)
       counts(dds)[idx,1] <- as.integer(1000 * 2^beta0[idx])
-      dds <- DESeq(dds, minReplicatesForReplace=Inf, quiet=TRUE, fitType="mean")
+      dds <- DESeq(dds, minReplicatesForReplace=Inf, quiet=TRUE, fitType="mean",
+                  warnOutliersFraction=1)
       res <- results(dds)
       cutoff <- qf(.99, 2, m-2)
       outlierCooks <- assays(dds)[["cooks"]][idx,1] > cutoff
@@ -57,7 +58,8 @@ test_that("outlier filtering and replacement works as expected", {
 
   dds <- makeExampleDESeqDataSet(n=100)
   counts(dds)[1,1] <- 1000000L
-  dds <- DESeq(dds, test="LRT", reduced=~1, minReplicatesForReplace=6)
+  dds <- DESeq(dds, test="LRT", reduced=~1, minReplicatesForReplace=6,
+               warnOutliersFraction=1)
 
   # test replace function
   dds <- makeExampleDESeqDataSet(n=100,m=4)
@@ -69,7 +71,7 @@ test_that("outlier filtering and replacement works as expected", {
   set.seed(1)
   dds <- makeExampleDESeqDataSet(n=100, m=20)
   counts(dds)[1,] <- c(100000L, rep(0L, 19))
-  dds <- DESeq(dds, modelMatrixType="standard")
+  dds <- DESeq(dds, modelMatrixType="standard", warnOutliersFraction=1)
 })
 
 test_that("outlier filtering doesn't flag small counts", {
@@ -78,7 +80,7 @@ test_that("outlier filtering doesn't flag small counts", {
   counts(dds)[1,] <- c(0L, 0L, 0L, 100L, 2100L, 2200L, 2300L, 2400L)
   counts(dds)[2:3,1] <- 100000L
   counts(dds)[4,] <- rep(0L, 8)
-  dds <- DESeq(dds, fitType="mean")
+  dds <- DESeq(dds, fitType="mean", warnOutliersFraction=1)
   res <- results(dds)
   expect_true(!is.na(res$pvalue[1]))
   expect_true(all(is.na(res$pvalue[2:3])))
@@ -91,7 +93,14 @@ test_that("DESeq warns when many rows have outliers", {
   counts(dds)[1:30,1] <- 100000L
   expect_warning(DESeq(dds, minReplicatesForReplace=Inf, quiet=TRUE), "many outliers")
   expect_warning(DESeq(dds, quiet=TRUE), "many outliers")
-  expect_warning(DESeq(dds, warnOutliers=50, quiet=TRUE), NA)
+  expect_warning(DESeq(dds, warnOutliersFraction=0.5, quiet=TRUE), NA)
+  expect_warning(DESeq(dds, warnOutliersFraction=1, quiet=TRUE), NA)
+  expect_error(DESeq(dds, warnOutliersFraction=1.5, quiet=TRUE))
+  expect_error(DESeq(dds, warnOutliersFraction=-0.1, quiet=TRUE))
+  # no warning on simulated data without outliers
+  set.seed(1)
+  dds <- makeExampleDESeqDataSet(n=1000, m=20)
+  expect_warning(DESeq(dds, quiet=TRUE), NA)
 })
 
 test_that("DESeq messages when many samples and few covariates", {

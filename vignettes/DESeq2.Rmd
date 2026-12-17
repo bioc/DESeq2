@@ -1977,12 +1977,13 @@ which does not extend easily to continuous covariates. However, users
 can examine the Cook's distances in `assays(dds)[["cooks"]]`, in
 order to perform manual visualization and filtering if necessary.
 
-**Note on many outliers:** if more than 20 rows have an outlier count,
-i.e. a Cook's distance above the cutoff described above (whether
-or not the outliers were replaced), *DESeq* will give a warning that
-the software is identifying the data as having many outliers. This
-threshold can be changed with the `warnOutliers` argument of *DESeq*
-(use `warnOutliers=Inf` to turn off the warning).
+**Note on many outliers:** if more than 1% of the rows that are
+not all zero have an outlier count, i.e. a Cook's distance above the
+cutoff described above (whether or not the outliers were replaced),
+*DESeq* will give a warning that the software is identifying the data
+as having many outliers. This threshold can be changed with
+the `warnOutliersFraction` argument of *DESeq* (use
+`warnOutliersFraction=1` to turn off the warning).
 If there are very many outliers (e.g. many
 hundreds or thousands) reported by `summary(res)`, one might consider
 further exploration to see if a single sample or a few samples should
